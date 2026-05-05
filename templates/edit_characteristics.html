@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Characteristics</title>
+    <style>
+        body{
+            margin:0;
+            font-family:"Segoe UI", Tahoma, sans-serif;
+            background: linear-gradient(135deg, #e6f4ea, #ffffff);
+        }
+
+        .container{
+            max-width: 950px;
+            margin: 40px auto;
+            padding: 25px;
+            background:#fff;
+            border-radius:12px;
+            box-shadow:0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        h2{
+            color:#1e5631;
+            margin-bottom:20px;
+        }
+
+        .flash{
+            padding:12px 14px;
+            border-radius:8px;
+            margin-bottom:14px;
+            font-size:14px;
+        }
+
+        .success{
+            background:#d4edda;
+            color:#155724;
+        }
+
+        .error{
+            background:#f8d7da;
+            color:#721c24;
+        }
+
+        .feature-row{
+            display:grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap:12px;
+            align-items:center;
+            margin-bottom:12px;
+        }
+
+        .feature-label{
+            font-weight:600;
+            color:#155724;
+        }
+
+        input[type="text"]{
+            width:100%;
+            padding:10px;
+            border:1px solid #ccc;
+            border-radius:6px;
+            box-sizing:border-box;
+        }
+
+        .hint{
+            font-size:12px;
+            color:#777;
+        }
+
+        .btn{
+            display:inline-block;
+            padding:10px 16px;
+            border:none;
+            border-radius:6px;
+            text-decoration:none;
+            cursor:pointer;
+            font-weight:600;
+        }
+
+        .save-btn{
+            background:#28a745;
+            color:#fff;
+        }
+
+        .delete-btn{
+            background:#dc3545;
+            color:#fff;
+            font-size:13px;
+            padding:8px 12px;
+        }
+
+        .back-btn{
+            background:#6c757d;
+            color:#fff;
+            margin-left:10px;
+        }
+
+        .add-box{
+            margin-top:30px;
+            padding-top:20px;
+            border-top:1px solid #ddd;
+        }
+
+        .add-grid{
+            display:grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap:12px;
+            align-items:center;
+        }
+
+        @media (max-width: 768px){
+            .feature-row,
+            .add-grid{
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Edit Characteristics - {{ sub_code }}</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST">
+        {% for f in features %}
+            <div class="feature-row">
+
+                <div class="feature-label">
+                    {{ f.feature_full_name if f.feature_full_name else f.feature_name }}
+                    <br>
+                    <span class="hint">Code: {{ f.feature_name }}</span>
+                </div>
+
+                <!-- ✅ Editable input -->
+                <input type="text"
+                       name="{{ f.feature_name }}"
+                       value="{{ f.feature_value }}"
+                       placeholder="Enter value (e.g. 1, 2)"
+                       title="Enter code. Description will be shown automatically in display page">
+
+                <!-- ❌ Delete -->
+                <a class="btn delete-btn"
+                   href="{{ url_for('delete_feature', sub_code=sub_code, feature_name=f.feature_name) }}"
+                   onclick="return confirm('Delete this feature?')">
+                    Delete
+                </a>
+
+            </div>
+        {% endfor %}
+
+        <button type="submit" class="btn save-btn">Save Changes</button>
+        <a href="{{ url_for('subtype_details', sub_code=sub_code) }}" class="btn back-btn">Back</a>
+    </form>
+
+    <div class="add-box">
+        <h3 style="color:#1e5631;">Add New Feature</h3>
+        <form method="POST" action="{{ url_for('add_feature', sub_code=sub_code) }}">
+            <div class="add-grid">
+                <input type="text" name="feature_name" placeholder="Feature code (e.g. PS)" required>
+                <input type="text" name="feature_value" placeholder="Feature value (code e.g. 1)" required>
+                <button type="submit" class="btn save-btn">Add Feature</button>
+            </div>
+        </form>
+    </div>
+</div>
+</body>
+</html>

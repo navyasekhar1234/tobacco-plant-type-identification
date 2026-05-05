@@ -1,0 +1,200 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Type Prediction</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .result-card{
+      background:#f8f9fa;
+      border:1px solid #dee2e6;
+      border-radius:12px;
+      padding:12px;
+    }
+
+    .top3-table{
+      font-size:14px;
+    }
+
+    .top3-table th, .top3-table td{
+      vertical-align:middle;
+      text-align:center;
+      padding:8px;
+    }
+
+    .preview-box{
+      width:100%;
+      height:200px;
+      border:1px solid #ddd;
+      border-radius:12px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      background:#fff;
+    }
+
+    .preview-box img{
+      max-width:100%;
+      max-height:100%;
+      object-fit:contain;
+      display:none;
+    }
+
+    #top3Section h6{
+      margin-bottom:8px;
+    }
+  </style>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-success" style="min-height:70px;">
+  <div class="container-fluid d-flex align-items-center position-relative">
+    <img src="{{ url_for('static', filename='images/ctri_left.jpeg') }}" style="height:60px; position:absolute; left:15px;">
+    <div class="mx-auto text-white fw-bold fs-5">TOBACCO TYPE PREDICTION</div>
+    <img src="{{ url_for('static', filename='images/ctri_right.jpeg') }}" style="height:60px; position:absolute; right:15px;">
+  </div>
+</nav>
+
+
+<div class="container mt-4" style="max-width:850px;">
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <h5 class="fw-bold text-success mb-3">Upload Image</h5>
+
+      <input type="file" id="img" class="form-control" accept="image/*">
+      <button id="btn" class="btn btn-success mt-3" onclick="send()">Predict</button>
+
+      <div class="row mt-4 g-3">
+        <div class="col-md-5">
+          <div class="text-muted mb-2">Uploaded Preview</div>
+          <div class="preview-box">
+            <img id="previewImg">
+          </div>
+        </div>
+
+        <div class="col-md-7">
+          <div class="text-muted mb-2">Result</div>
+
+          <div class="result-card">
+            <div id="out" class="fw-bold text-dark"></div>
+            <div id="scoreText" class="text-muted mt-1"></div>
+            <div id="errorText" class="text-danger mt-2"></div>
+          </div>
+
+          <div id="top3Section" class="mt-3" style="display:none;">
+            <h6 class="fw-bold text-success">Top Predictions</h6>
+            <div class="table-responsive">
+              <table class="table table-bordered top3-table mb-0">
+                <thead class="table-success">
+                  <tr>
+                    <th style="width:20%;">Rank</th>
+                    <th style="width:45%;">Type</th>
+                    <th style="width:35%;">Confidence (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="top3Body"></tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+function showPreview(file){
+  const img = document.getElementById("previewImg");
+  if(!file){
+    img.style.display = "none";
+    return;
+  }
+  img.src = URL.createObjectURL(file);
+  img.style.display = "block";
+}
+
+function clearResults(){
+  document.getElementById("out").innerText = "";
+  document.getElementById("scoreText").innerText = "";
+  document.getElementById("errorText").innerText = "";
+  document.getElementById("top3Section").style.display = "none";
+  document.getElementById("top3Body").innerHTML = "";
+}
+
+document.getElementById("img").addEventListener("change", (e) => {
+  showPreview(e.target.files[0]);
+  clearResults();
+});
+
+async function send(){
+  const file = document.getElementById("img").files[0];
+  if(!file){
+    alert("Choose a file");
+    return;
+  }
+
+  const btn = document.getElementById("btn");
+  btn.disabled = true;
+  btn.innerText = "Predicting...";
+
+  clearResults();
+
+  const fd = new FormData();
+  fd.append("image", file);
+
+  try{
+    const res = await fetch("/predict", {
+      method: "POST",
+      body: fd
+    });
+
+    const data = await res.json();
+
+    if(!data.success){
+      document.getElementById("errorText").innerText = "Error: " + (data.error || "Unknown error");
+      return;
+    }
+
+    if(data.predicted === "Type Not Found"){
+      document.getElementById("out").innerText = "Predicted: Type Not Found";
+    }else{
+      document.getElementById("out").innerText = "Predicted: " + data.predicted;
+    }
+
+    if(data.confidence !== undefined){
+      document.getElementById("scoreText").innerText = "Confidence: " + data.confidence + "%";
+    }
+
+    if(data.top3 && data.top3.length > 0){
+      const tbody = document.getElementById("top3Body");
+      tbody.innerHTML = "";
+
+      data.top3.forEach((item, index) => {
+        const row = `
+        
+          <tr style="${index === 0 ? 'background-color:#198754; color:white;' : ''}">
+            <td>${index + 1}</td>
+            <td>${item.label}</td>
+            <td>${item.prob}</td>
+          </tr>
+        `;
+        tbody.innerHTML += row;
+      });
+
+      document.getElementById("top3Section").style.display = "block";
+    }
+
+  }catch(err){
+    document.getElementById("errorText").innerText = "Error: " + err;
+  }finally{
+    btn.disabled = false;
+    btn.innerText = "Predict";
+  }
+}
+</script>
+
+</body>
+</html>
